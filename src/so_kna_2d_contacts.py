@@ -96,7 +96,8 @@ TMD_CHANNELS: Dict[str, TMDChannel] = {
     ),
     "MoTe2": TMDChannel(
         name="MoTe2", chi_eV=3.75, eg_eV=1.46 - 0.107,
-        phi_cnl_eV=3.75 + (1.46 - 0.107) - 0.72, phi_vac_eV=3.75 + 1.15,
+        phi_cnl_eV=3.75 + (1.46 - 0.107) - 0.72,
+        phi_vac_eV=3.75 + (1.46 - 0.107) - 0.72,  # Verbatim Guo+15 Fig. 2: pristine V_Te sits near midgap
         m_eff_e=0.60, m_eff_h=0.66, eps_int=5.2, e_vac_chal_eV=1.75,
         d_chal_A=2.05, n2d_cm2=1.2e13,
     ),

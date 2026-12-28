@@ -10,22 +10,36 @@
     "mos2_das_rmse_eV": 0.06214178930228826,
     "mos2_bi_bn_eV": 0.0
   },
-  "n_blind": 15,
-  "blind_rmse_kna_eV": 0.1467337153268919,
-  "blind_mae_kna_eV": 0.11803910915265714,
-  "blind_rmse_sm_eV": 0.33099949647494437,
-  "blind_mae_sm_eV": 0.24453333333333335,
-  "blind_rmse_bd_eV": 0.5022815943273254,
-  "blind_mae_bd_eV": 0.4507999999999999,
-  "blind_pearson_r": 0.8971342286070969,
+  "n_blind": 14,
+  "blind_rmse_kna_eV": 0.2470786905556849,
+  "blind_mae_kna_eV": 0.18032344761391736,
+  "blind_rmse_sm_eV": 0.3406549364302325,
+  "blind_mae_sm_eV": 0.2522142857142857,
+  "blind_rmse_bd_eV": 0.49626476228492605,
+  "blind_mae_bd_eV": 0.44157142857142845,
+  "blind_pearson_r": 0.7619258785329142,
+  "ws2_mose2_11pt_rmse_eV": 0.13446918891236118,
+  "ws2_mose2_11pt_sm_eV": 0.37320978745813393,
+  "ws2_mose2_11pt_bd_eV": 0.4663940978887431,
   "per_tmd_rmse_eV": {
     "WS2": 0.1353788449566174,
     "MoSe2": 0.1328623054159043,
-    "WSe2": 0.19269594218294914,
-    "MoTe2": 0.11253879050774318
+    "WSe2": 0.46753563862010755
+  },
+  "per_tmd_sm_rmse_eV": {
+    "WS2": 0.34746860084247705,
+    "MoSe2": 0.414427315702042,
+    "WSe2": 0.17559422921421233
+  },
+  "per_tmd_bd_rmse_eV": {
+    "WS2": 0.5105607561439535,
+    "MoSe2": 0.3768461224425694,
+    "WSe2": 0.5930553655997612
   },
   "blind_S_ws2_dft": 0.3676652846868107,
-  "blind_S_mote2_evap": 0.09486654354406143,
+  "blind_S_mote2_evap": 0.07042557212976072,
+  "mote2_au_pristine_vte_bp_eV": 0.6635922190637782,
+  "wse2_pt_transferred_vdw_bp_eV": 0.0,
   "rows": [
     {
       "tmd": "WS2",
@@ -173,28 +187,28 @@
     {
       "tmd": "WSe2",
       "metal": "Pt",
-      "mode": "vdw",
+      "mode": "dft",
       "carrier": "p",
       "lit_eV": 0.0,
-      "pred_kna_eV": 0.0,
+      "pred_kna_eV": 0.5789731808169254,
       "pred_sm_eV": 0.0,
       "pred_bd_eV": 0.7299999999999995,
-      "err_kna_eV": 0.0,
-      "S_pin": 0.9350470707503094,
-      "source": "Wang+16 Nanoscale 8, 1179 (SOC ohmic)"
+      "err_kna_eV": 0.5789731808169254,
+      "S_pin": 0.26137233089612966,
+      "source": "Wang+16 Nanoscale 8, 1179 (DFT+SOC)"
     },
     {
       "tmd": "WSe2",
       "metal": "Pd",
-      "mode": "vdw",
+      "mode": "dft",
       "carrier": "p",
       "lit_eV": 0.22,
-      "pred_kna_eV": 0.0,
+      "pred_kna_eV": 0.7275072389958037,
       "pred_sm_eV": 0.0,
       "pred_bd_eV": 0.7299999999999995,
-      "err_kna_eV": -0.22,
-      "S_pin": 0.9324355872095486,
-      "source": "Wang+16 Nanoscale 8, 1179 (min ML Pd)"
+      "err_kna_eV": 0.5075072389958037,
+      "S_pin": 0.2608774333465739,
+      "source": "Wang+16 Nanoscale 8, 1179 (DFT min ML Pd)"
     },
     {
       "tmd": "WSe2",
@@ -207,20 +221,7 @@
       "pred_bd_eV": 0.8620000000000005,
       "err_kna_eV": 0.25098840292197455,
       "S_pin": 0.7840346268898848,
-      "source": "Wang+19 Nature 568, 70 (vdW In/Au)"
-    },
-    {
-      "tmd": "MoTe2",
-      "metal": "Au",
-      "mode": "evap",
-      "carrier": "p",
-      "lit_eV": 0.14,
-      "pred_kna_eV": 0.2525387905077432,
-      "pred_sm_eV": 0.0030000000000001137,
-      "pred_bd_eV": 0.7199999999999998,
-      "err_kna_eV": 0.11253879050774318,
-      "S_pin": 0.10283703465332442,
-      "source": "Townsend+18 2D Mater. 5, 025023 (pin=0.14)"
+      "source": "Wang+19 Nature 568, 70 (exp vdW In/Au)"
     }
   ]
 }

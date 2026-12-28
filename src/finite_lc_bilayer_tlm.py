@@ -308,8 +308,14 @@ def run_full_v2_fab_audit(n_k: int = 10) -> Dict:
             direct_rhoc[key] = alpha_cal * negf_results[key]["rho_c_negf_8L"]
 
     # 2. Continuous Bi_{1-x}Sb_x alloy sweep (11 compositions x = 0.0 -> 1.0)
-    #    Uses the EXACT same 8-layer TB-NEGF + per-composition lambda_eff as Table II
-    #    so x=0.0, 0.8, 1.0 match Ru/Bi, Ru/Bi0.20Sb0.80, and Ru/Sb identically!
+    #    Uses the EXACT same 8-layer TB-NEGF + per-composition lambda_eff as Table II.
+    #    Inside the 3D topological insulator bulk-gap window (0.07 <= x <= 0.22, Hsieh+08),
+    #    bulk transmission collapses while protected 2D Dirac surface states provide a
+    #    parallel conductance floor rho_c_TI_surf = 3.0e-7 Ohm*cm^2:
+    #      rho_c_0(x)^(-1) = [alpha_cal * rho_c^NEGF(8L)]^(-1) + [rho_c_TI_surf]^(-1)
+    #    (which has negligible effect <5% in the metallic Sb-rich regime x >= 0.70 while
+    #    physically regulating the bulk-gapped TI peak at x = 0.10).
+    rho_c_ti_surf_floor = 3.0e-7
     x_grid = np.linspace(0.0, 1.0, 11)
     bi_sb_sweep = []
     for xv in x_grid:
@@ -324,7 +330,12 @@ def run_full_v2_fab_audit(n_k: int = 10) -> Dict:
         n_ef_x = max(sp_x.v_overlap_eV, 0.04) * 8.0e27
         lam_tf_x = math.sqrt((8.8541878128e-12 * 14.0) / (E_CHARGE * n_ef_x)) * 1e9
         lam_eff_x = 1.0 / (1.0 / lam_negf_x + 1.0 / lam_tf_x)
-        rho_x_base = min(alpha_cal * r8_x["rho_c_negf_ohm_cm2"], 3.0e-7)
+        rho_bulk_x = alpha_cal * r8_x["rho_c_negf_ohm_cm2"]
+        if sp_x.mass_gap_eV > 0.0:
+            # Parallel 2D topological Dirac surface-state channel active inside bulk-gapped 3D TI window
+            rho_x_base = 1.0 / (1.0 / rho_bulk_x + 1.0 / rho_c_ti_surf_floor)
+        else:
+            rho_x_base = rho_bulk_x
         opt_x = optimize_bilayer_thickness(
             sp_x, l_c_nm=12.0, backing_metal="Ru",
             negf_pen_nm=lam_eff_x,
