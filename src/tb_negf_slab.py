@@ -1,25 +1,23 @@
 #!/usr/bin/env python3
 """
-First-Principles k_parallel-Resolved Multi-Orbital Spin-Orbit Tight-Binding NEGF
+Parameterized k_parallel-Resolved Multi-Orbital Spin-Orbit Tight-Binding NEGF
 (TB-NEGF) Slab Solver for Bilayer 2D Semiconductor Contacts:
   [Semi-infinite Ru/Mo Backing Lead] / [N_L-layer Relativistic Liner] / [TMD Monolayer]
 
-Physics implemented from first principles (no phenomenological pinning fits):
-  1. Exact Sancho-Rubio iterative surface Green's function for semi-infinite Ru(0001)/Mo backing lead.
-  2. Explicit N_L-layer 6-band spin-orbit (L.S) tight-binding slabs for:
-       - Bi_{1-x}Sb_x continuous alloy (x in [0, 1]), capturing the Bi semimetal (x=0),
-         topological insulator bulk-gap window (0.07 <= x <= 0.22, Hsieh+08), and
-         BEOL-stable Sb-rich semimetal regime (x >= 0.65, T_solidus >= 450 C).
-       - PtSb2 (cubic pyrite 5d-5p relativistic semimetal, T_m = 1226 C, p-WSe2).
-       - 1T-PtTe2 (layered Dirac semimetal, T_m = 1125 C, p-WSe2).
-       - Sb2Te3 (layered quintuple-layer TI/semimetal, T_m = 618 C, p-WSe2).
-       - RuSb2 (orthorhombic marcasite narrow-gap semiconductor, E_g = 0.28 eV, T_m = 1200 C):
-         explicitly auditing why thick RuSb2 fails while <1.5 nm acts as a tunnel depinner!
-  3. Exact Liu et al. (PRB 88, 085433, 2013) 6-band relativistic tight-binding Hamiltonian
-     for monolayer MoS2 and WSe2 (d_z2, d_xy, d_x2-y2 x spin) with exact K/K' valley SOC.
-  4. Exact 2D Brillouin-zone k_parallel-integrated Caroli-NEGF vertical transmission
-     T(E, k_par) = Tr[Gamma_lead G^R Gamma_TMD G^A] and layer-resolved MIGS decay LDOS(n)
-     extracting microscopic penetration depth lambda_pen and specific contact resistivity rho_c.
+Model architecture (explicitly distinguishing DFT-fitted vs. effective TB blocks):
+  1. Monolayer MoS2 and WSe2 use the published DFT-fitted 6-band relativistic
+     tight-binding Hamiltonian of G.-B. Liu et al. (PRB 88, 085433, 2013) Table II
+     (exact GGA+SOC gaps: MoS2 = 1.590 eV, WSe2 = 1.312 eV).
+  2. The semi-infinite Ru backing lead (Sancho-Rubio surface Green's function) and
+     the N_L-layer liner slabs (Bi_{1-x}Sb_x, PtSb2, 1T-PtTe2, Sb2Te3, RuSb2) are
+     modeled as parameterized 6-band (3 frontier orbitals x 2 spins) effective
+     spin-orbit tight-binding Hamiltonians on a commensurate hexagonal lattice
+     (not ab initio Wannierized VASP/QE slabs).
+  3. Exact 2D Brillouin-zone k_parallel-integrated Caroli-NEGF vertical transmission
+     T(E, k_par) = Tr[Gamma_lead G^R Gamma_TMD G^A] and layer-resolved MIGS decay
+     |Delta G^R(n)| extract the microscopic penetration length lambda_NEGF and
+     ballistic specific contact resistivity rho_c^NEGF fed directly into the
+     finite-L_c bilayer TLM solver (calibrated via ONE global Sb normalization scalar).
 
 Author: Peyton Randolph Barrett (Independent Theoretical Physics Research)
 """
@@ -391,7 +389,7 @@ def solve_tb_negf_slab(
     Solve the exact multi-orbital relativistic TB-NEGF slab:
       [Semi-infinite Ru Lead] --(t_ru)--> [n_layers x Liner] --(t_vdw)--> [TMD Monolayer]
 
-    Returns first-principles:
+    Returns from the parameterized multi-orbital TB-NEGF slab:
       - migs_gap_dos: exact TMD midgap MIGS spectral weight (states / (eV * cell))
       - migs_ratio_vs_bare_ru: suppression factor relative to direct Ru/TMD (n_layers=0)
       - trans_ef: BZ-averaged Caroli-NEGF vertical transmission per unit cell at E_F
@@ -554,7 +552,7 @@ def solve_tb_negf_slab(
 
 
 if __name__ == "__main__":
-    print("=== FIRST-PRINCIPLES k-RESOLVED TB-NEGF SLAB CHECK ===")
+    print("=== PARAMETERIZED MULTI-ORBITAL k-RESOLVED TB-NEGF SLAB CHECK ===")
     for name, sp in get_featured_liners().items():
         r0 = solve_tb_negf_slab(sp, n_layers=0, n_k=8)
         r3 = solve_tb_negf_slab(sp, n_layers=3, n_k=8)

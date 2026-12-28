@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate 3 publication-grade vector PDF 1.4 figures for Paper XII (zero external plot deps)."""
+"""Generate 4 publication-grade vector PDF 1.4 figures for Paper XII (Unified Zero-Switch v4)."""
 
 from __future__ import annotations
 
@@ -231,10 +231,10 @@ def make_fig1(audit):
     c.text(lx + 24, ly + 43.5, "SO-KNA: S = [1 + x_pin^2]^-1", size=6.8)
     c.set_fill(0.80, 0.19, 0.19); c.set_stroke(0.2, 0.05, 0.05, 0.5)
     c.rect(lx + 10, ly + 31, 5.5, 5.5, fill=True, stroke=True)
-    c.set_fill(0.1, 0.1, 0.1); c.text(lx + 24, ly + 31.5, "Evap 3D metals (S=0.073)", size=6.8)
+    c.set_fill(0.1, 0.1, 0.1); c.text(lx + 24, ly + 31.5, f"Evap 3D metals (S={audit['evap_slope_S']:.3f})", size=6.8)
     c.set_fill(0.17, 0.42, 0.69); c.set_stroke(0.05, 0.15, 0.35, 0.5)
     c.triangle(lx + 13, ly + 21, 3.2, fill=True, stroke=True)
-    c.set_fill(0.1, 0.1, 0.1); c.text(lx + 24, ly + 19.0, "Transferred vdW (S=0.947)", size=6.8)
+    c.set_fill(0.1, 0.1, 0.1); c.text(lx + 24, ly + 19.0, f"Transferred vdW (S={audit['vdw_slope_S']:.3f})", size=6.8)
     c.set_fill(0.18, 0.52, 0.35); c.set_stroke(0.05, 0.2, 0.1, 0.6)
     c.circle(lx + 13, ly + 9, 2.8, fill=True, stroke=True)
     c.set_fill(0.1, 0.1, 0.1); c.text(lx + 24, ly + 6.5, "Relativistic semimetals", size=6.8)
@@ -261,11 +261,11 @@ def make_fig1(audit):
     c.set_stroke(0.2, 0.2, 0.2, 0.9)
     c.rect(x2, y2, pw2, ph2, fill=True, stroke=True)
 
-    # MoS2 bandgap shading [-0.925, +0.925]
+    # MoS2 bandgap shading (SOC gap = 1.81 eV -> +/- 0.903 eV)
     c.set_fill(0.92, 0.94, 0.97)
-    c.rect(mx2(-0.925), y2 + 0.5, mx2(0.925) - mx2(-0.925), ph2 - 1.0, fill=True, stroke=False)
+    c.rect(mx2(-0.903), y2 + 0.5, mx2(0.903) - mx2(-0.903), ph2 - 1.0, fill=True, stroke=False)
     c.set_fill(0.32, 0.38, 0.48)
-    c.text(mx2(0.0), y2 + ph2 - 12, "MoS2 Bandgap (1.85 eV)", size=7.0, align="center")
+    c.text(mx2(0.0), y2 + ph2 - 12, "MoS2 SOC Bandgap (1.81 eV)", size=7.0, align="center")
 
     c.set_stroke(0.84, 0.86, 0.89, 0.5)
     c.set_dash("2 2")
@@ -393,17 +393,18 @@ def make_fig2(audit):
     c.set_dash("")
     c.polyline(pts_tot)
 
-    # Real materials overlay
+    # Real materials overlay (auto-labeled from unified zero-switch audit!)
     marks = [
-        ("Bi",   (0.18, 0.52, 0.35), (6, 8),   "Bi (106)"),
-        ("Sb",   (0.17, 0.42, 0.69), (6, -12), "Sb (37)"),
-        ("TaAs", (0.50, 0.35, 0.84), (-38, -11), "TaAs (37)"),
-        ("WTe2", (0.84, 0.62, 0.18), (7, 5),   "WTe2 (38)"),
-        ("In",   (0.86, 0.42, 0.13), (6, -6),  "In (81)"),
-        ("Ag",   (0.77, 0.19, 0.19), (-38, 6), "Ag (1560)"),
+        ("Bi",   (0.18, 0.52, 0.35), (6, 8)),
+        ("Sb",   (0.17, 0.42, 0.69), (6, -12)),
+        ("TaAs", (0.50, 0.35, 0.84), (-40, -11)),
+        ("WTe2", (0.84, 0.62, 0.18), (7, 5)),
+        ("In",   (0.86, 0.42, 0.13), (6, -6)),
+        ("Ag",   (0.77, 0.19, 0.19), (-42, 6)),
     ]
-    for name, col, (dx, dy), lbl in marks:
+    for name, col, (dx, dy) in marks:
         rr = row_map[name]
+        lbl = f"{name} ({rr['mos2_rc']:.0f})"
         px, py = mx1(rr["dos_ef"]), my1(rr["mos2_rc"])
         c.set_fill(*col)
         c.set_stroke(0.1, 0.1, 0.1, 0.7)
@@ -618,13 +619,13 @@ def make_fig3(audit):
 
     widths = np.linspace(3.6, 40.0, 180)
     ic_styles = [
-        ("Cu",  (0.77, 0.19, 0.19), "",        2.2, "Cu (1.5 nm TaN)"),
-        ("W",   (0.45, 0.48, 0.54), "2 2",     1.4, "W (barrierless)"),
-        ("Mo",  (0.86, 0.42, 0.13), "5 2",     1.6, "Mo (barrierless)"),
-        ("Ru",  (0.17, 0.42, 0.69), "",        1.9, "Ru (barrierless)"),
-        ("Ir",  (0.50, 0.35, 0.84), "6 2 2 2", 1.7, "Ir (barrierless)"),
-        ("Rh",  (0.19, 0.59, 0.58), "4 2",     1.7, "Rh (barrierless)"),
-        ("NbP", (0.18, 0.52, 0.35), "",        2.2, "NbP Weyl (p=0.45)"),
+        ("Cu",         (0.77, 0.19, 0.19), "",        2.2, "Cu (1.5 nm TaN)"),
+        ("NbP (poly)", (0.55, 0.32, 0.12), "2 2",     1.6, "NbP poly (p=0)"),
+        ("Mo",         (0.86, 0.42, 0.13), "5 2",     1.6, "Mo (barrierless)"),
+        ("Ru",         (0.17, 0.42, 0.69), "",        1.9, "Ru (barrierless)"),
+        ("Ir",         (0.50, 0.35, 0.84), "6 2 2 2", 1.7, "Ir (barrierless)"),
+        ("Rh",         (0.19, 0.59, 0.58), "4 2",     1.7, "Rh (barrierless)"),
+        ("NbP (epi)",  (0.18, 0.52, 0.35), "",        2.2, "NbP epi (upper bd)"),
     ]
     for name, col, dash, lw, lbl in ic_styles:
         met = next(x for x in INTERCONNECT_METALS if x.name == name)
@@ -637,17 +638,17 @@ def make_fig3(audit):
 
     # Legend in upper right of Panel (b)
     c.set_dash("")
-    lx2, ly2 = x2 + 148, y2 + 104
+    lx2, ly2 = x2 + 144, y2 + 104
     c.set_fill(1.0, 1.0, 1.0)
     c.set_stroke(0.7, 0.7, 0.7, 0.7)
-    c.rect(lx2, ly2, 116, 88, fill=True, stroke=True)
+    c.rect(lx2, ly2, 120, 88, fill=True, stroke=True)
     for idx, (name, col, dash, lw, lbl) in enumerate(ic_styles):
         yy = ly2 + 78 - idx * 11.8
         c.set_stroke(*col, lw)
         c.set_dash(dash)
         c.line(lx2 + 5, yy, lx2 + 22, yy)
         c.set_fill(0.1, 0.1, 0.1)
-        c.text(lx2 + 26, yy - 2.3, lbl, size=6.7, bold=(name in ("Cu", "Ru", "NbP")))
+        c.text(lx2 + 26, yy - 2.3, lbl, size=6.6, bold=(name in ("Cu", "Rh", "NbP (epi)", "NbP (poly)")))
 
     c.set_dash("")
     c.set_stroke(0.2, 0.2, 0.2, 0.9)
@@ -718,11 +719,11 @@ def make_fig4(audit_v2):
         c.text(x0 - 5, gy - 2.5, f"10^{p}", size=7.4, align="right")
 
     stacks = [
-        (("Sb", "Ru"),           (0.17, 0.42, 0.69), "",        2.1, "Ru/Sb (MoS2, 2.9 nm)"),
-        (("Bi0.20Sb0.80", "Ru"), (0.19, 0.59, 0.58), "4 2",     1.7, "Ru/Bi0.2Sb0.8 (3.0 nm)"),
-        (("Sb2Te3", "Ru"),       (0.72, 0.20, 0.50), "",        1.9, "Ru/Sb2Te3 (WSe2, 3.8 nm)"),
-        (("1T-PtTe2", "Ru"),     (0.50, 0.35, 0.84), "6 2 2 2", 1.8, "Ru/1T-PtTe2 (3.8 nm)"),
-        (("PtSb2", "Ru"),        (0.86, 0.42, 0.13), "3 2",     1.7, "Ru/PtSb2 (3.5 nm)"),
+        (("Sb", "Ru"),           (0.17, 0.42, 0.69), "",        2.1, f"Ru/Sb (MoS2, {btab[('Sb','Ru')]['t_opt_nm']:.2f} nm)"),
+        (("Bi0.20Sb0.80", "Ru"), (0.19, 0.59, 0.58), "4 2",     1.7, f"Ru/Bi0.2Sb0.8 ({btab[('Bi0.20Sb0.80','Ru')]['t_opt_nm']:.2f} nm)"),
+        (("Sb2Te3", "Ru"),       (0.72, 0.20, 0.50), "",        1.9, f"Ru/Sb2Te3 ({btab[('Sb2Te3','Ru')]['t_opt_nm']:.2f} nm)"),
+        (("1T-PtTe2", "Ru"),     (0.50, 0.35, 0.84), "6 2 2 2", 1.8, f"Ru/1T-PtTe2 ({btab[('1T-PtTe2','Ru')]['t_opt_nm']:.2f} nm)"),
+        (("PtSb2", "Ru"),        (0.86, 0.42, 0.13), "3 2",     1.7, f"Ru/PtSb2 ({btab[('PtSb2','Ru')]['t_opt_nm']:.2f} nm)"),
     ]
     for key, col, dash, lw, lbl in stacks:
         b = btab[key]
@@ -759,9 +760,9 @@ def make_fig4(audit_v2):
     c.text(x0 + pw / 2, y0 - 27, "Semimetal / Intermetallic Liner Thickness t_liner (nm)", size=8.1, align="center")
     c.text(x0 - 36, y0 + ph / 2 - 46, "Total R_c at L_c=12 nm (Ohm*um)", size=8.1, rotate=90)
 
-    # --- Panel (b): First-Principles TB-NEGF Bi_{1-x}Sb_x Alloy Sweep + BEOL Solidus ---
+    # --- Panel (b): Parameterized TB-NEGF Bi_{1-x}Sb_x Alloy Sweep + BEOL Solidus ---
     x2, y2, pw2, ph2 = 392.0, 44.0, 270.0, 198.0
-    ly2_min, ly2_max = 1.75, 3.15  # 56 to 1400 Ohm*um
+    ly2_min, ly2_max = 1.90, 3.55  # 80 to 3550 Ohm*um
 
     def mx2(xv):
         return x2 + pw2 * xv
@@ -797,7 +798,7 @@ def make_fig4(audit_v2):
         c.line(gx, y2, gx, y2 + ph2)
         c.set_fill(0.15, 0.15, 0.15)
         c.text(gx, y2 - 12, f"{xv:.1f}", size=7.4, align="center")
-    for rv in (100, 200, 500, 1000):
+    for rv in (100, 200, 500, 1000, 2500):
         gy = my2(rv)
         c.line(x2, gy, x2 + pw2, gy)
         c.set_fill(0.15, 0.15, 0.15)
