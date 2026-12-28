@@ -22,6 +22,7 @@ from so_kna_2d_contacts import (
     interconnect_resistivity_uOhm_cm,
     run_full_audit,
 )
+from finite_lc_bilayer_tlm import run_full_v2_fab_audit
 
 OUT_DIR = ROOT / "paper"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -661,9 +662,195 @@ def make_fig3(audit):
     print("Wrote", out)
 
 
+def make_fig4(audit_v2):
+    W, H = 680.0, 278.0
+    c = PDFCanvas(W, H)
+    btab = {(b["liner"], b["backing"]): b for b in audit_v2["bilayer_table"]}
+
+    # --- Panel (a): Finite-L_c (12 nm) Optimal Bilayer Liner Thickness R_c(t_liner) ---
+    x0, y0, pw, ph = 54.0, 44.0, 268.0, 198.0
+    t_min, t_max = 0.3, 9.5
+    ly_min, ly_max = 1.90, 4.35  # 80 to 22,000 Ohm*um
+
+    def mx1(t):
+        return x0 + pw * (t - t_min) / (t_max - t_min)
+
+    def my1(rc):
+        lrc = max(ly_min, min(ly_max, math.log10(max(rc, 50.0))))
+        return y0 + ph * (lrc - ly_min) / (ly_max - ly_min)
+
+    c.set_fill(0.99, 0.995, 1.0)
+    c.set_stroke(0.2, 0.2, 0.2, 0.9)
+    c.rect(x0, y0, pw, ph, fill=True, stroke=True)
+
+    # Optimal 2-5 nm fab bilayer band
+    c.set_fill(0.86, 0.96, 0.89)
+    c.rect(mx1(2.2), y0 + 0.5, mx1(4.6) - mx1(2.2), ph - 1.0, fill=True, stroke=False)
+    c.set_fill(0.10, 0.40, 0.20)
+    c.text(mx1(3.4), y0 + ph - 12, "Optimal 2-5 nm", size=7.0, bold=True, align="center")
+    c.text(mx1(3.4), y0 + ph - 21, "Bilayer Window", size=7.0, bold=True, align="center")
+
+    # Ru bleed-through shading (< 1.5 nm)
+    c.set_fill(1.0, 0.93, 0.93)
+    c.rect(x0 + 0.5, y0 + 0.5, mx1(1.5) - x0 - 0.5, ph - 1.0, fill=True, stroke=False)
+    c.set_fill(0.68, 0.14, 0.14)
+    c.text(mx1(0.9), y0 + 18, "Ru 4d", size=6.6, bold=True, align="center")
+    c.text(mx1(0.9), y0 + 9, "bleed", size=6.6, bold=True, align="center")
+
+    # Trench pinch-off line at t = L_c / 2 = 6 nm
+    c.set_stroke(0.75, 0.25, 0.25, 1.0)
+    c.set_dash("3 2")
+    c.line(mx1(6.0), y0, mx1(6.0), y0 + ph)
+    c.set_fill(0.68, 0.14, 0.14)
+    c.text(mx1(6.0) + 3, y0 + ph - 12, "Pinch-off (L_c/2)", size=6.6)
+
+    c.set_stroke(0.84, 0.86, 0.89, 0.5)
+    c.set_dash("2 2")
+    for tv in (1, 2, 3, 4, 5, 6, 7, 8, 9):
+        gx = mx1(tv)
+        c.line(gx, y0, gx, y0 + ph)
+        c.set_fill(0.15, 0.15, 0.15)
+        c.text(gx, y0 - 12, f"{tv}", size=7.4, align="center")
+    for p in (2, 3, 4):
+        gy = my1(10**p)
+        c.line(x0, gy, x0 + pw, gy)
+        c.set_fill(0.15, 0.15, 0.15)
+        c.text(x0 - 5, gy - 2.5, f"10^{p}", size=7.4, align="right")
+
+    stacks = [
+        (("Sb", "Ru"),           (0.17, 0.42, 0.69), "",        2.1, "Ru/Sb (MoS2, 2.9 nm)"),
+        (("Bi0.20Sb0.80", "Ru"), (0.19, 0.59, 0.58), "4 2",     1.7, "Ru/Bi0.2Sb0.8 (3.0 nm)"),
+        (("Sb2Te3", "Ru"),       (0.72, 0.20, 0.50), "",        1.9, "Ru/Sb2Te3 (WSe2, 3.8 nm)"),
+        (("1T-PtTe2", "Ru"),     (0.50, 0.35, 0.84), "6 2 2 2", 1.8, "Ru/1T-PtTe2 (3.8 nm)"),
+        (("PtSb2", "Ru"),        (0.86, 0.42, 0.13), "3 2",     1.7, "Ru/PtSb2 (3.5 nm)"),
+    ]
+    for key, col, dash, lw, lbl in stacks:
+        b = btab[key]
+        ts = b["t_grid"]
+        rcs = b["rc_grid"]
+        pts = [(mx1(t), my1(rc)) for t, rc in zip(ts, rcs) if t_min <= t <= t_max]
+        c.set_stroke(*col, lw)
+        c.set_dash(dash)
+        c.polyline(pts)
+        # Mark optimal point
+        c.set_dash("")
+        c.set_fill(*col)
+        c.set_stroke(0.1, 0.1, 0.1, 0.7)
+        c.circle(mx1(b["t_opt_nm"]), my1(b["r_c_opt_ohm_um"]), 3.2, fill=True, stroke=True)
+
+    # Legend in upper right of Panel (a)
+    lx1, ly1 = x0 + 132, y0 + 114
+    c.set_fill(1.0, 1.0, 1.0)
+    c.set_stroke(0.7, 0.7, 0.7, 0.7)
+    c.rect(lx1, ly1, 132, 66, fill=True, stroke=True)
+    for idx, (key, col, dash, lw, lbl) in enumerate(stacks):
+        yy = ly1 + 56 - idx * 12.2
+        c.set_stroke(*col, lw)
+        c.set_dash(dash)
+        c.line(lx1 + 5, yy, lx1 + 20, yy)
+        c.set_fill(0.1, 0.1, 0.1)
+        c.text(lx1 + 24, yy - 2.3, lbl, size=6.4, bold=(key[0] in ("Sb", "1T-PtTe2")))
+
+    c.set_dash("")
+    c.set_stroke(0.2, 0.2, 0.2, 0.9)
+    c.rect(x0, y0, pw, ph, fill=False, stroke=True)
+    c.set_fill(0.05, 0.05, 0.05)
+    c.text(x0 + pw / 2, y0 + ph + 10, "(a) Optimal Bilayer Liner Thickness at L_c = 12 nm", size=9.0, bold=True, align="center")
+    c.text(x0 + pw / 2, y0 - 27, "Semimetal / Intermetallic Liner Thickness t_liner (nm)", size=8.1, align="center")
+    c.text(x0 - 36, y0 + ph / 2 - 46, "Total R_c at L_c=12 nm (Ohm*um)", size=8.1, rotate=90)
+
+    # --- Panel (b): First-Principles TB-NEGF Bi_{1-x}Sb_x Alloy Sweep + BEOL Solidus ---
+    x2, y2, pw2, ph2 = 392.0, 44.0, 270.0, 198.0
+    ly2_min, ly2_max = 1.75, 3.15  # 56 to 1400 Ohm*um
+
+    def mx2(xv):
+        return x2 + pw2 * xv
+
+    def my2(rc):
+        lrc = max(ly2_min, min(ly2_max, math.log10(max(rc, 50.0))))
+        return y2 + ph2 * (lrc - ly2_min) / (ly2_max - ly2_min)
+
+    def my2_t(tc):
+        return y2 + ph2 * (tc - 220.0) / (680.0 - 220.0)
+
+    c.set_fill(0.99, 0.995, 1.0)
+    c.set_stroke(0.2, 0.2, 0.2, 0.9)
+    c.rect(x2, y2, pw2, ph2, fill=True, stroke=True)
+
+    # BEOL-stable solidus zone x >= 0.65 (T_sol >= 450 C)
+    c.set_fill(0.86, 0.96, 0.89)
+    c.rect(mx2(0.65), y2 + 0.5, x2 + pw2 - mx2(0.65) - 0.5, ph2 - 1.0, fill=True, stroke=False)
+    c.set_fill(0.10, 0.38, 0.20)
+    c.text(mx2(0.825), y2 + ph2 - 12, "BEOL >= 450 C", size=7.0, bold=True, align="center")
+
+    # Topological Insulator bulk-gap window x in [0.07, 0.22] (Hsieh+08)
+    c.set_fill(1.0, 0.94, 0.86)
+    c.rect(mx2(0.07), y2 + 0.5, mx2(0.22) - mx2(0.07), ph2 - 1.0, fill=True, stroke=False)
+    c.set_fill(0.68, 0.32, 0.05)
+    c.text(mx2(0.145), y2 + 12, "3D TI", size=6.8, bold=True, align="center")
+    c.text(mx2(0.145), y2 + 4, "gap", size=6.8, bold=True, align="center")
+
+    c.set_stroke(0.84, 0.86, 0.89, 0.5)
+    c.set_dash("2 2")
+    for xv in (0.0, 0.2, 0.4, 0.6, 0.8, 1.0):
+        gx = mx2(xv)
+        c.line(gx, y2, gx, y2 + ph2)
+        c.set_fill(0.15, 0.15, 0.15)
+        c.text(gx, y2 - 12, f"{xv:.1f}", size=7.4, align="center")
+    for rv in (100, 200, 500, 1000):
+        gy = my2(rv)
+        c.line(x2, gy, x2 + pw2, gy)
+        c.set_fill(0.15, 0.15, 0.15)
+        c.text(x2 - 5, gy - 2.5, f"{rv}", size=7.4, align="right")
+
+    bs = audit_v2["bi_sb_sweep"]
+    # Plot R_c(12 nm) from TB-NEGF + TLM (navy solid)
+    pts_rc = [(mx2(r["x_sb"]), my2(r["r_c_12nm_ohm_um"])) for r in bs]
+    c.set_dash("")
+    c.set_stroke(0.10, 0.21, 0.36, 2.1)
+    c.polyline(pts_rc)
+    for r in bs:
+        px, py = mx2(r["x_sb"]), my2(r["r_c_12nm_ohm_um"])
+        c.set_fill(0.18, 0.52, 0.35) if r["beol_ok"] else c.set_fill(0.77, 0.19, 0.19)
+        c.set_stroke(0.1, 0.1, 0.1, 0.6)
+        c.circle(px, py, 3.0, fill=True, stroke=True)
+
+    # Overlay solidus temperature T_sol(x) curve (dashed red, scaled to right axis 220-680 C)
+    pts_t = [(mx2(r["x_sb"]), my2_t(r["t_solidus_C"])) for r in bs]
+    c.set_stroke(0.77, 0.19, 0.19, 1.4)
+    c.set_dash("4 2")
+    c.polyline(pts_t)
+    c.set_fill(0.77, 0.19, 0.19)
+    c.text(mx2(0.45), my2_t(390) - 9, "T_sol(x) -> 631 C", size=6.8, bold=True)
+
+    # Callout box noting RuSb2 honest TB-NEGF disqualification
+    c.set_dash("")
+    c.set_fill(1.0, 1.0, 1.0)
+    c.set_stroke(0.65, 0.65, 0.65, 0.7)
+    c.rect(x2 + 64, y2 + 12, 134, 34, fill=True, stroke=True)
+    c.set_fill(0.12, 0.12, 0.12)
+    c.text(x2 + 70, y2 + 34, "TB-NEGF 8L rho_c (Ohm*cm^2):", size=6.4, bold=True)
+    c.text(x2 + 70, y2 + 24, "Sb 8.0e-9 | PtSb2 9.4e-9", size=6.3)
+    c.set_fill(0.72, 0.12, 0.12)
+    c.text(x2 + 70, y2 + 15, "RuSb2 2.5e-2 (0.28 eV gap!)", size=6.3, bold=True)
+
+    c.set_stroke(0.2, 0.2, 0.2, 0.9)
+    c.rect(x2, y2, pw2, ph2, fill=False, stroke=True)
+    c.set_fill(0.05, 0.05, 0.05)
+    c.text(x2 + pw2 / 2, y2 + ph2 + 10, "(b) TB-NEGF Bi_{1-x}Sb_x Sweep & RuSb2 Audit", size=9.0, bold=True, align="center")
+    c.text(x2 + pw2 / 2, y2 - 27, "Antimony Alloy Fraction x in Bi_{1-x}Sb_x", size=8.1, align="center")
+    c.text(x2 - 36, y2 + ph2 / 2 - 42, "TB-NEGF R_c at 12 nm (Ohm*um)", size=8.1, rotate=90)
+
+    out = OUT_DIR / "fig4_finite_lc_bilayer_and_tb_negf.pdf"
+    c.save(out)
+    print("Wrote", out)
+
+
 if __name__ == "__main__":
     audit = run_full_audit()
     make_fig1(audit)
     make_fig2(audit)
     make_fig3(audit)
-    print("All 3 Paper XII vector PDF figures generated cleanly.")
+    audit_v2 = run_full_v2_fab_audit(n_k=10)
+    make_fig4(audit_v2)
+    print("All 4 Paper XII vector PDF figures generated cleanly.")
